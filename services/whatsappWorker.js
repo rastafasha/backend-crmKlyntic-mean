@@ -4,6 +4,7 @@ const Doctor = require('../models/doctor');
 require('../models/speciality'); // Asegura que Mongoose tenga registrado 'speciality'
 let qrActual = '';
 let estadoWA = 'DESCONECTADO';
+let client = null;
 
 // 1. Ganchos personalizados según el nombre en tu colección 'specialities'
 const ganchosPorEspecialidad = {
@@ -49,55 +50,59 @@ function armarMensajeDoctor(doc) {
 }
 
 // 2. Inicialización ligera de WhatsApp Web
-const client = new Client({
-    authStrategy: new LocalAuth({ clientId: 'klyntic-prospectos' }),
-    puppeteer: {
-        headless: true,
-        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
-    }
-});
+// 🔒 SOLO INICIA PUPPETEER SI ESTÁS EN LOCAL (con ENABLE_WHATSAPP=true en tu .env local)
+if (process.env.ENABLE_WHATSAPP === 'true') {
+    client = new Client({
+        authStrategy: new LocalAuth({ clientId: 'klyntic-prospectos' }),
+        puppeteer: {
+            headless: true,
+            args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage']
+        }
+    });
 
-client.on('qr', (qr) => {
-    qrActual = qr;
-    estadoWA = 'ESPERANDO_QR';
-    console.log('📲 Escanea el QR para activar campañas de WhatsApp:');
-    qrcode.generate(qr, { small: true });
-});
-client.on('ready', () => {
-    qrActual = '';
-    estadoWA = 'CONECTADO';
-    console.log('✅ Sesión de WhatsApp Prospección conectada.');
-});
+    client.on('qr', (qr) => {
+        qrActual = qr;
+        estadoWA = 'ESPERANDO_QR';
+        console.log('📲 Escanea el QR para activar campañas de WhatsApp:');
+        qrcode.generate(qr, { small: true });
+    });
 
-client.on('disconnected', () => {
-    estadoWA = 'DESCONECTADO';
-});
+    client.on('ready', () => {
+        qrActual = '';
+        estadoWA = 'CONECTADO';
+        console.log('✅ Sesión de WhatsApp Prospección conectada.');
+    });
 
+    client.on('disconnected', () => {
+        estadoWA = 'DESCONECTADO';
+    });
 
-const getEstadoWA = () => ({ estadoWA, qrActual });
+    client.on('message', async (msg) => {
+        const numeroRemitente = msg.from.replace('@c.us', '');
+        const ultimos10 = numeroRemitente.slice(-10);
 
-// 3. Escucha automática cuando un médico responde -> Actualiza tu CRM solo
-client.on('message', async (msg) => {
-    const numeroRemitente = msg.from.replace('@c.us', ''); // Ej: 584141234567
-    const ultimos10 = numeroRemitente.slice(-10); // Busca por los últimos 10 dígitos para coincidir sin importar cómo lo guardaste
+        const doctor = await Doctor.findOneAndUpdate(
+            { 
+                phone: { $regex: ultimos10 + '$' },
+                whatsapp_enviado: true,
+                estado_seguimiento: 'WHATSAPP_ENVIADO'
+            },
+            { 
+                estado_seguimiento: 'INTERESADO_ESPERA_DATOS',
+                propuesta: `Respondió por WA: "${msg.body}"`
+            },
+            { new: true }
+        );
 
-    const doctor = await Doctor.findOneAndUpdate(
-        {
-            phone: { $regex: ultimos10 + '$' },
-            whatsapp_enviado: true,
-            estado_seguimiento: 'WHATSAPP_ENVIADO'
-        },
-        {
-            estado_seguimiento: 'INTERESADO_ESPERA_DATOS',
-            propuesta: `Respondió por WA: "${msg.body}"`
-        },
-        { new: true }
-    );
+        if (doctor) {
+            console.log(`🔥 ¡RESPUESTA RECIBIDA! Dr. ${doctor.nombre || doctor.apellido}: ${msg.body}`);
+        }
+    });
 
-    if (doctor) {
-        console.log(`🔥 ¡RESPUESTA RECIBIDA! Dr. ${doctor.nombre || doctor.apellido}: ${msg.body}`);
-    }
-});
+    client.initialize();
+} else {
+    console.log('☁️ Modo Nube (Render): Worker de WhatsApp desactivado para ahorrar RAM.');
+}
 
 // 4. Función principal para disparar desde tu botón en Angular
 let campanaActiva = false;
