@@ -3,20 +3,21 @@ const {
   obtenerDoctoresCRM, 
   enviarCorreoIndividual, 
   enviarCampañaMasivaDoctores,
-  importarProspectosInstagram
-} = require('../controllers/prospectoController'); // Asegúrate de que el path sea el correcto
+  importarProspectosInstagram,
+  dispararCampanaWhatsApp,
+  verEstadoWhatsApp
+} = require('../controllers/prospectoController'); 
 
 const router = Router();
 
-
-// 2. Ruta para listar médicos con filtros para tus tablas o selects (GET: /api/prospectos)
+// Rutas existentes
 router.get('/', obtenerDoctoresCRM);
-
-// 3. Ruta para enviar el correo individual por ID desde el body (POST: /api/prospectos/enviar-correo)
 router.post('/enviar-correo', enviarCorreoIndividual);
-
-// 4. Ruta para disparar el lote diario controlado de 200 correos para Mailjet (POST: /api/prospectos/enviar-masivo)
 router.post('/enviar-masivo', enviarCampañaMasivaDoctores);
 router.post('/importar', importarProspectosInstagram);
+
+// Nuevas rutas para automatización de WhatsApp
+router.get('/whatsapp/estado', verEstadoWhatsApp);
+router.post('/whatsapp/iniciar', dispararCampanaWhatsApp);
 
 module.exports = router;

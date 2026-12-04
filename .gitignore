@@ -34,3 +34,11 @@
 # System files
 .DS_Store
 Thumbs.db
+
+# Sesiones de WhatsApp
+.wwebjs_auth/
+.wwebjs_cache/
+whatsapp-sessions/
+whatsapp-session/
+RemoteAuth-session-*.zip
+.cache/

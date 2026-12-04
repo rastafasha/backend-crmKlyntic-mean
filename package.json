@@ -33,12 +33,14 @@
         "node-mailer": "^0.1.1",
         "nodemailer": "^8.0.2",
         "nodemailer-smtp-transport": "^2.4.2",
+        "qrcode-terminal": "^0.12.0",
         "request": "^2.88.2",
         "rimraf": "^3.0.2",
         "serverless-http": "^3.2.0",
         "socket.io": "^4.8.3",
         "uuid": "^8.3.2",
-        "web-push": "^3.5.0"
+        "web-push": "^3.5.0",
+        "whatsapp-web.js": "^1.34.8"
     },
     "devDependencies": {
         "@types/cron": "^2.4.0",

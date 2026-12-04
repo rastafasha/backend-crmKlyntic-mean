@@ -51,15 +51,18 @@ const DoctorSchema = new mongoose.Schema(
     estado_seguimiento: { 
       type: String, 
       required: false, 
-      enum: ['PENDIENTE', 'INTERESADO_ESPERA_DATOS', 'CORREO_ENVIADO', 'RECHAZADO', 'APROBADO'],
+      enum: ['PENDIENTE', 'INTERESADO_ESPERA_DATOS', 'CORREO_ENVIADO', 'RECHAZADO', 'APROBADO', 'WHATSAPP_ENVIADO'],
       default: 'PENDIENTE' 
     },
     email_contacto: { type: String, required: false },
     canal_origen: { type: String, required: false }, 
     
+    
     // CORRECCIÓN CLAVE: Cambiado formalmente a Boolean para el control de Mailjet
     correo_sendit: { type: Boolean, required: false, default: false },
-    correo_enviado: { type: String, required: false} 
+    correo_enviado: { type: String, required: false},
+    whatsapp_enviado: { type: Boolean, required: false, default: false },
+    fecha_whatsapp: { type: Date, required: false }
   },
   {
     timestamps: true, // Crea automáticamente createdAt y updatedAt

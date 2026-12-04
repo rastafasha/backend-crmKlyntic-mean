@@ -3,6 +3,7 @@ const axios = require('axios');
 const Doctor = require('../models/doctor');
 const Speciality = require('../models/speciality');
 const Pais = require('../models/pais'); // Ajusta al nombre exacto de tu modelo de País
+const { iniciarLoteWhatsApp, getEstadoWA } = require('../services/whatsappWorker'); // ajusta la ruta
 
 
 // Mapeamos las variables actuales de Render a la configuración de la API de Mailjet
@@ -24,6 +25,9 @@ const transporter = nodemailer.createTransport({
   greetingTimeout: 10000,   // 10 segundos de tolerancia para el saludo SMTP
   socketTimeout: 20000,     // 20 segundos de tolerancia de actividad
 });
+
+
+
 
 
 
@@ -526,13 +530,34 @@ async function enviarCorreoViaAPI(toEmail, toName, subject, htmlBody) {
   return response.data;
 }
 
+/**
+ * 7. CAMPAÑA WHATSAPP: Dispara el lote seguro de hasta 18 médicos pendientes
+ */
+const dispararCampanaWhatsApp = async (req, res) => {
+  try {
+    const limite = Number(req.body?.limite) || 18;
+    const resultado = await iniciarLoteWhatsApp(limite);
+    return res.status(resultado.ok ? 200 : 400).json(resultado);
+  } catch (error) {
+    console.error("Error en dispararCampanaWhatsApp:", error);
+    return res.status(500).json({ ok: false, msg: "Error interno al iniciar campaña WhatsApp" });
+  }
+};
 
+/**
+ * 8. ESTADO WHATSAPP: Permite a Angular saber si está CONECTADO o mostrar el QR
+ */
+const verEstadoWhatsApp = (req, res) => {
+  return res.json({ ok: true, ...getEstadoWA() });
+};
 
 // Exportación formal de los 4 métodos unificados
 module.exports = {
   obtenerDoctoresCRM,
   enviarCorreoIndividual,
   enviarCampañaMasivaDoctores,
-  importarProspectosInstagram
+  importarProspectosInstagram,
+  dispararCampanaWhatsApp,
+  verEstadoWhatsApp
 };
 
