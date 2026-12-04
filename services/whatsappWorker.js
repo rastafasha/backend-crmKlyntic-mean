@@ -188,5 +188,4 @@ async function procesarEnvios(lista) {
     }
 }
 
-client.initialize();
 module.exports = { iniciarLoteWhatsApp, getEstadoWA };
